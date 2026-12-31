@@ -86,7 +86,9 @@ jobs:
           EOF
 
       - name: Import project resources
-        run: "$HOME/.local/bin/godot" --headless --path . --import --quit
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME SDK_ROOT=$SDK_ROOT"
+          "$HOME/.local/bin/godot" --headless --path . --import --quit
 
       - name: Export Debug APK (arm64-v8a)
         run: |
