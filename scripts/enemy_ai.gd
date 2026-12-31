@@ -35,15 +35,14 @@ func _spawn_enemy(slot: int) -> void:
 	_hide_landing_nodes(model)
 	_normalize_model(model, 19.6)
 
-	var base := _player.global_position if is_instance_valid(_player) else Vector3(0, 260, 0)
+	var base := _player.global_position if is_instance_valid(_player) else Vector3(0, 320, 0)
 	var ang := randf_range(-0.9, 0.9) + (slot * 0.55 - 0.8)
 	var dist := randf_range(520.0, 980.0)
-	var alt := clampf(base.y + randf_range(-40.0, 120.0), 140.0, 620.0)
+	var alt := clampf(base.y + randf_range(-40.0, 120.0), 180.0, 620.0)
 	root.global_position = Vector3(base.x + sin(ang) * dist, alt, base.z - cos(ang) * dist)
 	root.look_at(base, Vector3.UP)
 
 	var smoke: GPUParticles3D = null
-	var burner: GPUParticles3D = null
 	if _fx:
 		if _fx.has_method("create_damage_smoke"):
 			smoke = _fx.call("create_damage_smoke")
@@ -51,10 +50,11 @@ func _spawn_enemy(slot: int) -> void:
 			smoke.emitting = false
 			root.add_child(smoke)
 		if _fx.has_method("create_afterburner_emitter"):
-			burner = _fx.call("create_afterburner_emitter")
-			burner.position = Vector3(0, 0.1, 8.8)
-			burner.emitting = true
-			root.add_child(burner)
+			for sx in [-1.1, 1.1]:
+				var burner: GPUParticles3D = _fx.call("create_afterburner_emitter")
+				burner.position = Vector3(sx, 0.08, 8.8)
+				burner.emitting = true
+				root.add_child(burner)
 
 	_enemies.append({
 		"node": root,

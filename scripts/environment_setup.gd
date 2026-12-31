@@ -1,10 +1,10 @@
 extends Node3D
 
-## Builds sunset HDRI sky, ACES WorldEnvironment, sun light,
-## PBR rocky islands (ArrayMesh heightfield), and layered cloud puffs.
+## Builds saturated orange-blue sunset HDRI sky (zero white washout), ACES env,
+## darker volcanic PBR islands with gentle ridges, and clamped distant cloud puffs.
 
-@export var sun_direction_deg: Vector3 = Vector3(-13.0, 148.0, 0.0)
-@export var horizon_fog_color: Color = Color(0.84, 0.56, 0.44, 1.0)
+@export var sun_direction_deg: Vector3 = Vector3(-11.0, 148.0, 0.0)
+@export var horizon_fog_color: Color = Color(0.36, 0.40, 0.54, 1.0)
 
 var sun_light: DirectionalLight3D
 
@@ -26,7 +26,7 @@ func _setup_world_environment() -> void:
 	if hdri != null:
 		var sky_mat := PanoramaSkyMaterial.new()
 		sky_mat.panorama = hdri
-		sky_mat.energy_multiplier = 1.15
+		sky_mat.energy_multiplier = 0.58
 		var sky := Sky.new()
 		sky.sky_material = sky_mat
 		sky.radiance_size = Sky.RADIANCE_SIZE_512
@@ -34,35 +34,36 @@ func _setup_world_environment() -> void:
 		env.background_mode = Environment.BG_SKY
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-		env.ambient_light_sky_contribution = 0.85
+		env.ambient_light_sky_contribution = 0.62
+		env.background_energy_multiplier = 0.68
 	else:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = horizon_fog_color
 
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.02
-	env.tonemap_white = 6.0
+	env.tonemap_exposure = 0.82
+	env.tonemap_white = 7.5
 
 	env.glow_enabled = true
 	env.glow_normalized = true
-	env.glow_intensity = 0.42
-	env.glow_strength = 0.85
-	env.glow_bloom = 0.16
-	env.glow_hdr_threshold = 1.1
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.glow_intensity = 0.22
+	env.glow_strength = 0.68
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.65
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = horizon_fog_color
-	env.fog_light_energy = 0.85
-	env.fog_sun_scatter = 0.35
-	env.fog_density = 0.00022
-	env.fog_aerial_perspective = 0.5
-	env.fog_sky_affect = 0.10
+	env.fog_light_energy = 0.52
+	env.fog_sun_scatter = 0.22
+	env.fog_density = 0.00024
+	env.fog_aerial_perspective = 0.45
+	env.fog_sky_affect = 0.04
 
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.16
 	we.environment = env
 
 func _setup_sun_light() -> void:
@@ -72,18 +73,18 @@ func _setup_sun_light() -> void:
 		sun_light.name = "SunLight"
 		add_child(sun_light)
 	sun_light.rotation_degrees = sun_direction_deg
-	sun_light.light_color = Color(1.0, 0.72, 0.45)
-	sun_light.light_energy = 2.6
+	sun_light.light_color = Color(1.0, 0.60, 0.32)
+	sun_light.light_energy = 1.85
 	sun_light.shadow_enabled = true
 	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun_light.directional_shadow_max_distance = 320.0
+	sun_light.directional_shadow_max_distance = 280.0
 	sun_light.shadow_bias = 0.05
 	sun_light.shadow_normal_bias = 1.5
 
 func get_sun_forward() -> Vector3:
 	if sun_light:
 		return -sun_light.global_transform.basis.z.normalized()
-	return Vector3(-0.5, -0.22, -0.83).normalized()
+	return Vector3(-0.5, -0.2, -0.84).normalized()
 
 func _build_pbr_islands() -> void:
 	var mat := StandardMaterial3D.new()
@@ -91,26 +92,27 @@ func _build_pbr_islands() -> void:
 	var normal := load("res://assets/textures/island_normal.jpg") as Texture2D
 	var rough := load("res://assets/textures/island_roughness.jpg") as Texture2D
 	if albedo: mat.albedo_texture = albedo
+	mat.albedo_color = Color(0.36, 0.38, 0.44)
 	if normal:
 		mat.normal_enabled = true
 		mat.normal_texture = normal
-		mat.normal_scale = 1.35
+		mat.normal_scale = 2.0
 	if rough: mat.roughness_texture = rough
-	mat.roughness = 0.92
+	mat.roughness = 0.96
 	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3(0.018, 0.018, 0.018)
+	mat.uv1_scale = Vector3(0.052, 0.052, 0.052)
 
 	var specs := [
-		[Vector3(-900, -12, -1600), 420.0, 185.0, 11],
-		[Vector3(1150, -10, -2100), 520.0, 240.0, 23],
-		[Vector3(1650, -14, -400), 340.0, 130.0, 37],
-		[Vector3(-1750, -12, 650), 460.0, 195.0, 51],
-		[Vector3(250, -10, 1950), 580.0, 220.0, 67],
-		[Vector3(-1250, -10, -2900), 640.0, 290.0, 89],
+		[Vector3(-1150, -14, -1850), 760.0, 125.0, 11],
+		[Vector3(1350, -12, -2350), 920.0, 155.0, 23],
+		[Vector3(1950, -14, -650), 680.0, 98.0, 37],
+		[Vector3(-1950, -12, 850), 780.0, 118.0, 51],
+		[Vector3(350, -12, 2250), 860.0, 132.0, 67],
+		[Vector3(-1450, -12, -3250), 980.0, 168.0, 89],
 	]
 	for s in specs:
 		var mi := MeshInstance3D.new()
-		mi.mesh = _gen_island_mesh(s[1], s[2], s[3], 36)
+		mi.mesh = _gen_island_mesh(s[1], s[2], s[3], 40)
 		mi.material_override = mat
 		mi.position = s[0]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -120,8 +122,9 @@ func _gen_island_mesh(radius: float, peak_h: float, seed_val: int, grid: int) ->
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_val
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.fractal_octaves = 4
-	noise.frequency = 0.0042
+	noise.fractal_octaves = 5
+	noise.fractal_lacunarity = 2.1
+	noise.frequency = 0.0028
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -134,12 +137,18 @@ func _gen_island_mesh(radius: float, peak_h: float, seed_val: int, grid: int) ->
 		for ix in range(grid + 1):
 			var x := -half + ix * step
 			var z := -half + iz * step
-			var d := Vector2(x, z).length() / radius
+			# Elongated volcanic ridge silhouette instead of round cones
+			var warp := noise.get_noise_2d(x * 0.6 + 200.0, z * 0.6 - 140.0) * 0.22
+			var d := Vector2(x * 0.82, z * 1.18).length() / radius + warp
 			var falloff := clampf(1.0 - d, 0.0, 1.0)
 			falloff = falloff * falloff * (3.0 - 2.0 * falloff)
-			var n := (noise.get_noise_2d(x, z) * 0.5 + 0.5)
-			var ridge := 1.0 - absf(noise.get_noise_2d(x * 1.7 + 90.0, z * 1.7 - 40.0))
-			var h := (n * 0.55 + ridge * 0.45) * falloff * peak_h - 6.0 * (1.0 - falloff)
+			falloff = pow(falloff, 0.85)
+			var broad := noise.get_noise_2d(x, z) * 0.5 + 0.5
+			var ridge := 1.0 - absf(noise.get_noise_2d(x * 1.45 + 90.0, z * 1.45 - 40.0))
+			var shape := clampf(broad * 0.62 + ridge * 0.38, 0.0, 0.92)
+			# Soft plateau shoulder clamping avoids sharp peaks
+			shape = shape * (1.25 - 0.32 * shape)
+			var h := shape * falloff * peak_h - 8.0 * (1.0 - falloff)
 			pts[iz * (grid + 1) + ix] = Vector3(x, h, z)
 
 	var stride := grid + 1
@@ -160,13 +169,15 @@ func _build_cloud_layer() -> void:
 	if tex == null: return
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = tex
-	mat.albedo_color = Color(1.0, 0.84, 0.72, 0.62)
+	mat.albedo_color = Color(0.88, 0.72, 0.68, 0.52)
+	mat.texture_repeat = false
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.billboard_keep_scale = true
 	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	mat.no_depth_test = false
+	mat.vertex_color_use_as_albedo = true
+	mat.disable_receive_shadows = true
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
@@ -177,20 +188,20 @@ func _build_cloud_layer() -> void:
 	quad.size = Vector2(1.0, 1.0)
 	quad.material = mat
 	mm.mesh = quad
-	var count := 68
+	var count := 54
 	mm.instance_count = count
-	mat.vertex_color_use_as_albedo = true
 
 	for i in range(count):
 		var ang := rng.randf_range(0.0, TAU)
-		var dist := rng.randf_range(650.0, 3200.0)
-		var alt := rng.randf_range(460.0, 920.0)
-		var sx := rng.randf_range(340.0, 760.0)
-		var sy := sx * rng.randf_range(0.32, 0.48)
+		# Keep clouds strictly far away from spawn & low-altitude combat zone
+		var dist := rng.randf_range(1050.0, 3600.0)
+		var alt := rng.randf_range(620.0, 1080.0)
+		var sx := rng.randf_range(380.0, 820.0)
+		var sy := sx * rng.randf_range(0.24, 0.36)
 		var t := Transform3D(Basis().scaled(Vector3(sx, sy, 1.0)), Vector3(cos(ang) * dist, alt, sin(ang) * dist))
 		mm.set_instance_transform(i, t)
-		var warm := rng.randf_range(0.75, 1.0)
-		mm.set_instance_color(i, Color(warm, warm * 0.82, warm * 0.74, rng.randf_range(0.35, 0.65)))
+		var w := rng.randf_range(0.68, 0.94)
+		mm.set_instance_color(i, Color(w, w * 0.78, w * 0.78, rng.randf_range(0.28, 0.50)))
 
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
