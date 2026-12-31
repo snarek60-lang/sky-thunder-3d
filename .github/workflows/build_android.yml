@@ -1,0 +1,102 @@
+name: Build Android APK (Godot 4.3 Mobile/Vulkan)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GODOT_VERSION: "4.3-stable"
+      TEMPLATE_DIR_NAME: "4.3.stable"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure required assets exist
+        run: |
+          mkdir -p assets/hdri assets/models assets/textures
+          if [ ! -s assets/hdri/sky_sunset.hdr ]; then
+            curl -fsSL -o assets/hdri/sky_sunset.hdr "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/belfast_sunset_puresky_2k.hdr"
+          fi
+          if [ ! -s assets/textures/water_normal.jpg ]; then
+            curl -fsSL -o assets/textures/water_normal.jpg "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/waternormals.jpg"
+          fi
+          if [ ! -s assets/textures/island_albedo.jpg ]; then
+            curl -fsSL -o assets/textures/island_albedo.jpg "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_rocks_02/aerial_rocks_02_diff_1k.jpg"
+            curl -fsSL -o assets/textures/island_normal.jpg "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_rocks_02/aerial_rocks_02_nor_gl_1k.jpg"
+            curl -fsSL -o assets/textures/island_roughness.jpg "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_rocks_02/aerial_rocks_02_rough_1k.jpg"
+          fi
+          if [ ! -s assets/models/player_jet.glb ]; then
+            curl -fsSL -o assets/models/player_jet.glb "https://media.githubusercontent.com/media/a7ul/skyfall/HEAD/public/assets/aircraft/f-22.glb"
+          fi
+          if [ ! -s assets/models/enemy_jet.glb ]; then
+            curl -fsSL -o assets/models/enemy_jet.glb "https://media.githubusercontent.com/media/a7ul/skyfall/HEAD/public/assets/aircraft/su-57.glb"
+          fi
+          ls -lh assets/hdri assets/models assets/textures
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Android SDK & debug keystore
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -keyalg RSA -genkeypair -alias androiddebugkey \
+              -keypass android -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -dname "CN=Android Debug,O=Android,C=US" \
+              -validity 9999 -keysize 2048
+          fi
+
+      - name: Download Godot 4.3 & Export Templates
+        run: |
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR_NAME}"
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot_bin
+          mv /tmp/godot_bin/Godot_v${GODOT_VERSION}_linux.x86_64 "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+          curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/tpl
+          mv /tmp/tpl/templates/* "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR_NAME}/"
+          rm -rf /tmp/godot.zip /tmp/godot_bin /tmp/templates.tpz /tmp/tpl
+
+      - name: Configure Godot Android editor settings
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/android_sdk_path = "${SDK_ROOT}"
+          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Import project resources
+        run: "$HOME/.local/bin/godot" --headless --path . --import --quit
+
+      - name: Export Debug APK (arm64-v8a)
+        run: |
+          mkdir -p build
+          "$HOME/.local/bin/godot" --headless --path . --export-debug "Android" build/sky_thunder_3d.apk
+          ls -lh build/sky_thunder_3d.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sky-thunder-3d-apk
+          path: build/sky_thunder_3d.apk
+          if-no-files-found: error

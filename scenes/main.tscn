@@ -1,0 +1,55 @@
+[gd_scene load_steps=10 format=3 uid="uid://cskythunder3d01"]
+
+[ext_resource type="Script" path="res://scripts/environment_setup.gd" id="1_env"]
+[ext_resource type="Shader" path="res://shaders/ocean.gdshader" id="2_ocean_sh"]
+[ext_resource type="Texture2D" path="res://assets/textures/water_normal.jpg" id="3_water_n"]
+[ext_resource type="Script" path="res://scripts/player_jet.gd" id="4_player"]
+[ext_resource type="Script" path="res://scripts/fx_weapons.gd" id="5_fx"]
+[ext_resource type="Script" path="res://scripts/enemy_ai.gd" id="6_enemy"]
+[ext_resource type="Script" path="res://scripts/hud_controls.gd" id="7_hud"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ocean"]
+render_priority = 0
+shader = ExtResource("2_ocean_sh")
+shader_parameter/water_normal_map = ExtResource("3_water_n")
+shader_parameter/deep_color = Color(0.015, 0.052, 0.092, 1)
+shader_parameter/shallow_color = Color(0.045, 0.165, 0.22, 1)
+shader_parameter/sky_horizon_color = Color(0.96, 0.56, 0.36, 1)
+shader_parameter/sky_zenith_color = Color(0.18, 0.25, 0.44, 1)
+shader_parameter/fog_color = Color(0.84, 0.56, 0.44, 1)
+shader_parameter/sun_dir = Vector3(-0.49, 0.22, -0.84)
+shader_parameter/sun_color = Color(1, 0.72, 0.42, 1)
+shader_parameter/fog_distance = 5600.0
+shader_parameter/wave_scale_1 = 0.0038
+shader_parameter/wave_scale_2 = 0.011
+shader_parameter/scroll_dir_1 = Vector2(0.014, 0.008)
+shader_parameter/scroll_dir_2 = Vector2(-0.011, 0.017)
+shader_parameter/normal_strength = 0.65
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ocean"]
+material = SubResource("ShaderMaterial_ocean")
+size = Vector2(14000, 14000)
+subdivide_width = 56
+subdivide_depth = 56
+
+[node name="Main" type="Node3D"]
+
+[node name="EnvironmentSetup" type="Node3D" parent="."]
+script = ExtResource("1_env")
+
+[node name="Ocean" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_ocean")
+cast_shadow = 0
+
+[node name="FXWeapons" type="Node3D" parent="."]
+script = ExtResource("5_fx")
+
+[node name="PlayerJet" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 260, 0)
+script = ExtResource("4_player")
+
+[node name="EnemyManager" type="Node3D" parent="."]
+script = ExtResource("6_enemy")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("7_hud")
